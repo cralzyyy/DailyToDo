@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简约任务管理器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        /* 头部样式 - 减小了高度 */
+        header {
+            text-align: center;
+            background: linear-gradient(to right, #4b6cb7, #182848);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 14px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, #00c6ff, #0072ff);
+        }
+        
+        .date-time {
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+        }
+        
+        .motivation-container {
+            margin: 15px 0;
+            padding: 0 10px;
+        }
+        
+        .motivation {
+            font-size: 1.5rem;
+            font-weight: 600;
+            line-height: 1.4;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .motivation-author {
+            font-size: 0.9rem;
+            font-style: italic;
+            opacity: 0.8;
+            margin-top: 6px;
+            text-align: right;
+            padding-right: 10px;
+        }
+        
+        .refresh-note {
+            font-size: 0.8rem;
+            opacity: 0.85;
+            font-style: italic;
+            margin-top: 8px;
+        }
+        
+        /* 主要内容区域 */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        /* 任务区域 - 左侧主要区域 */
+        .tasks-section {
+            background-color: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .tasks-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .tasks-header h2 {
+            color: #2c3e50;
+            font-size: 1.6rem;
+        }
+        
+        .task-controls {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: none;
+            font-size: 0.95rem;
+        }
+        
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-secondary {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #27ae60;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(46, 204, 113, 0.3);
+        }
+        
+        .btn-small {
+            background-color: #f1c40f;
+            color: white;
+            padding: 5px 10px;
+            font-size: 0.85rem;
+        }
+        
+        .btn-small:hover {
+            background-color: #f39c12;
+        }
+        
+        .task-list {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+            min-height: 200px;
+        }
+        
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 18px;
+            background-color: #f8fafc;
+            border-radius: 10px;
+            border-left: 5px solid #3498db;
+            transition: all 0.3s ease;
+        }
+        
+        .task-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .task-item.completed {
+            border-left-color: #2ecc71;
+            opacity: 0.9;
+            background-color: #f0f9f4;
+        }
+        
+        .task-checkbox {
+            width: 22px;
+            height: 22px;
+            margin-right: 15px;
+            cursor: pointer;
+            accent-color: #2ecc71;
+        }
+        
+        .task-text {
+            flex-grow: 1;
+            padding: 10px 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1rem;
+            background-color: white;
+            transition: border-color 0.3s;
+            min-height: 45px;
+            display: flex;
+            align-items: center;
+            outline: none;
+        }
+        
+        .task-text:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+        }
+        
+        .task-text.completed {
+            text-decoration: line-through;
+            color: #7f8c8d;
+        }
+        
+        .task-delete {
+            margin-left: 12px;
+            background: none;
+            border: none;
+            color: #e74c3c;
+            font-size: 1.1rem;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+        }
+        
+        .task-delete:hover {
+            opacity: 1;
+        }
+        
+        .empty-tasks {
+            text-align: center;
+            padding: 40px 20px;
+            color: #7f8c8d;
+            font-style: italic;
+            font-size: 1.1rem;
+        }
+        
+        .task-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #f0f0f0;
+        }
+        
+        .task-counter {
+            font-size: 1rem;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        /* 任务完成度统计 - 右侧较小区域 */
+        .stats-section {
+            background-color: white;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .stats-section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            font-size: 1.4rem;
+        }
+        
+        .stats-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .stat-item {
+            padding: 20px;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.06);
+        }
+        
+        .stat-item h3 {
+            color: #2c3e50;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        
+        .stat-value.today {
+            color: #3498db;
+        }
+        
+        .stat-value.week {
+            color: #2ecc71;
+        }
+        
+        .stat-value.month {
+            color: #9b59b6;
+        }
+        
+        .stat-label {
+            font-size: 0.95rem;
+            color: #7f8c8d;
+        }
+        
+        .stat-details {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+        
+        /* 便签区域 - 修改为全屏宽度 */
+        .notes-section {
+            background-color: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.06);
+            grid-column: 1 / -1; /* 跨全部列 */
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+        
+        .notes-section h2 {
+            color: #2c3e50;
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            font-size: 1.6rem;
+        }
+        
+        .notes-area {
+            flex-grow: 1;
+            padding: 18px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            line-height: 1.6;
+            resize: none;
+            background-color: #fcfcfc;
+            transition: border-color 0.3s;
+            min-height: 280px;
+            width: 100%;
+        }
+        
+        .notes-area:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+        }
+        
+        .notes-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f0;
+            width: 100%;
+        }
+        
+        .notes-counter {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+        
+        /* 人品检测按钮 - 放在右上角 */
+        .luck-button-container {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+        }
+        
+        .luck-btn {
+            background: linear-gradient(to right, #ff7e5f, #feb47b);
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 18px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        
+        .luck-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(255, 126, 95, 0.3);
+        }
+        
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 35px;
+            border-radius: 14px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 12px;
+            right: 18px;
+            font-size: 1.4rem;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+        
+        .close-modal:hover {
+            color: #333;
+        }
+        
+        .modal h3 {
+            color: #2c3e50;
+            margin-bottom: 18px;
+            font-size: 1.6rem;
+        }
+        
+        .luck-result-value {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #3498db;
+            margin: 15px 0;
+        }
+        
+        .luck-result-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 12px;
+        }
+        
+        .luck-result-note {
+            font-size: 0.95rem;
+            color: #7f8c8d;
+            margin-top: 15px;
+            font-style: italic;
+        }
+        
+        /* 底部信息 */
+        footer {
+            text-align: center;
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+            color: #7f8c8d;
+            font-size: 0.85rem;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1100px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .notes-section {
+                grid-column: 1; /* 移动设备上仍然占全宽 */
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+            
+            header {
+                padding: 18px 15px;
+                min-height: 160px;
+            }
+            
+            .luck-button-container {
+                position: relative;
+                top: 0;
+                right: 0;
+                margin-top: 12px;
+            }
+            
+            .tasks-section, .stats-section, .notes-section {
+                padding: 20px;
+            }
+            
+            .motivation {
+                font-size: 1.3rem;
+            }
+            
+            .date-time {
+                font-size: 1.1rem;
+            }
+            
+            .task-controls {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="date-time" id="dateTime">正在加载时间...</div>
+            <div class="motivation-container">
+                <div class="motivation" id="motivation">每天都是新的开始，全力以赴！</div>
+                <div class="motivation-author" id="motivationAuthor">— 佚名</div>
+            </div>
+            <div class="refresh-note">语录每日更新</div>
+            
+            <div class="luck-button-container">
+                <button class="luck-btn" id="luckBtn">
+                    <i class="fas fa-star"></i> 试试今日人品
+                </button>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <!-- 任务区域 -->
+            <section class="tasks-section">
+                <div class="tasks-header">
+                    <h2><i class="fas fa-tasks"></i> 任务列表</h2>
+                    <div class="task-controls">
+                        <button class="btn btn-primary" id="addTaskBtn">
+                            <i class="fas fa-plus"></i> 添加任务
+                        </button>
+                        <button class="btn btn-secondary" id="resetBtn">
+                            <i class="fas fa-redo-alt"></i> 重置任务状态
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="task-list" id="taskList">
+                    <div class="empty-tasks">暂无任务，点击"添加任务"按钮开始</div>
+                </div>
+                
+                <div class="task-stats">
+                    <div class="task-counter">
+                        任务: <span id="completedCount">0</span>/<span id="totalCount">0</span> 已完成
+                    </div>
+                    <div class="task-counter">
+                        今日完成率: <span id="todayCompletion">0%</span>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 统计区域 -->
+            <section class="stats-section">
+                <h2><i class="fas fa-chart-line"></i> 任务完成统计</h2>
+                <div class="stats-container">
+                    <div class="stat-item">
+                        <h3>今日完成率</h3>
+                        <div class="stat-value today" id="todayStat">0%</div>
+                        <div class="stat-label">已完成任务/总任务</div>
+                        <div class="stat-details" id="todayDetails">0/0 个任务</div>
+                    </div>
+                    <div class="stat-item">
+                        <h3>本周完成率</h3>
+                        <div class="stat-value week" id="weekStat">0%</div>
+                        <div class="stat-label">基于本周完成情况</div>
+                        <div class="stat-details" id="weekDetails">0/0 天数据</div>
+                    </div>
+                    <div class="stat-item">
+                        <h3>本月完成率</h3>
+                        <div class="stat-value month" id="monthStat">0%</div>
+                        <div class="stat-label">基于本月完成情况</div>
+                        <div class="stat-details" id="monthDetails">0/0 天数据</div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 便签区域 - 修改为全屏宽度 -->
+            <section class="notes-section">
+                <h2><i class="fas fa-sticky-note"></i> 便签</h2>
+                <textarea class="notes-area" id="notesArea" placeholder="在这里记录您的想法、灵感或待办事项..."></textarea>
+                <div class="notes-footer">
+                    <div class="notes-counter">
+                        字数: <span id="noteCharCount">0</span>
+                    </div>
+                    <button class="btn btn-small" id="clearNotesBtn">
+                        <i class="fas fa-trash-alt"></i> 清空便签
+                    </button>
+                </div>
+            </section>
+        </div>
+        
+        <footer>
+            <p>简约任务管理器 &copy; 2023 | 数据存储在您的浏览器本地</p>
+        </footer>
+    </div>
+    
+    <!-- 人品检测弹窗 -->
+    <div class="modal" id="luckModal">
+        <div class="modal-content">
+            <span class="close-modal" id="closeModal">&times;</span>
+            <h3><i class="fas fa-star"></i> 今日人品检测结果</h3>
+            <div class="luck-result-value" id="luckValue">--</div>
+            <div class="luck-result-text" id="luckText">点击按钮检测您今日的人品值</div>
+            <div class="luck-result-note" id="luckNote">每日仅可检测一次，请谨慎使用</div>
+        </div>
+    </div>
+
+    <script>
+        // 励志语录库（带出处）
+        const motivationalQuotes = [
+            { quote: "天行健，君子以自强不息。", author: "《周易》" },
+            { quote: "不积跬步，无以至千里；不积小流，无以成江海。", author: "荀子" },
+            { quote: "路漫漫其修远兮，吾将上下而求索。", author: "屈原" },
+            { quote: "长风破浪会有时，直挂云帆济沧海。", author: "李白" },
+            { quote: "会当凌绝顶，一览众山小。", author: "杜甫" },
+            { quote: "业精于勤，荒于嬉；行成于思，毁于随。", author: "韩愈" },
+            { quote: "千淘万漉虽辛苦，吹尽狂沙始到金。", author: "刘禹锡" },
+            { quote: "宝剑锋从磨砺出，梅花香自苦寒来。", author: "《警世贤文》" },
+            { quote: "纸上得来终觉浅，绝知此事要躬行。", author: "陆游" },
+            { quote: "少年易老学难成，一寸光阴不可轻。", author: "朱熹" },
+            { quote: "不要等待机会，而要创造机会。", author: "鲁迅" },
+            { quote: "成功的秘诀，在永不改变既定的目的。", author: "卢梭" },
+            { quote: "世界上最快乐的事，莫过于为理想而奋斗。", author: "苏格拉底" },
+            { quote: "生命不止，奋斗不息。", author: "卡莱尔" },
+            { quote: "努力是成功之母。", author: "塞万提斯" },
+            { quote: "顽强的毅力可以征服世界上任何一座高峰。", author: "狄更斯" },
+            { quote: "只有把抱怨环境的心情，化为上进的力量，才是成功的保证。", author: "罗曼·罗兰" },
+            { quote: "人的一生可能燃烧也可能腐朽，我不能腐朽，我愿意燃烧起来。", author: "奥斯特洛夫斯基" },
+            { quote: "你想成为幸福的人吗？但愿你首先学会吃得起苦。", author: "屠格涅夫" },
+            { quote: "一个人必须经过一番刻苦奋斗，才会有所成就。", author: "安徒生" },
+            { quote: "凡事欲其成功，必要付出代价：奋斗。", author: "爱默生" },
+            { quote: "拼着一切代价，奔你的前程。", author: "巴尔扎克" },
+            { quote: "对真理和知识的追求并为之奋斗，是人的最高品质之一。", author: "爱因斯坦" },
+            { quote: "进步，意味着目标不断前移，阶段不断更新，它的视影不断变化。", author: "雨果" },
+            { quote: "人生在勤，不索何获。", author: "张衡" },
+            { quote: "无论做什么事情，只要肯努力奋斗，是没有不成功的。", author: "牛顿" },
+            { quote: "奋斗之心人皆有之。", author: "李叔同" },
+            { quote: "只要持续地努力，不懈地奋斗，就没有征服不了的东西。", author: "塞内加" },
+            { quote: "我们应当努力奋斗，有所作为。这样，我们就可以说，我们没有虚度年华，并有可能在时间的沙滩上留下我们的足迹。", author: "拿破仑" },
+            { quote: "做了好事受到指责而仍坚持下去，这才是奋斗者的本色。", author: "巴尔扎克" },
+            { quote: "只有这样的人才配生活和自由，假如他每天为之而奋斗。", author: "歌德" },
+            { quote: "脚跟立定以后，你必须拿你的力量和技能，自己奋斗。", author: "萧伯纳" },
+            { quote: "对于学者获得的成就，是恭维还是挑战？我需要的是后者，因为前者只能使人陶醉，而后者却是鞭策。", author: "巴斯德" },
+            { quote: "必须在奋斗中求生存，求发展。", author: "茅盾" },
+            { quote: "奋斗是万物之父。", author: "陶行知" },
+            { quote: "停止奋斗，生命也就停止了。", author: "卡莱尔" },
+            { quote: "追两只兔子者，终将一无所获。", author: "陀思妥耶夫斯基" },
+            { quote: "一个人必须面向未来，想着要着手做的事情。但这并不容易做到。一个人的过去是一种日益加重的负担。", author: "罗素" },
+            { quote: "走自己的路，让别人说去吧！", author: "但丁" },
+            { quote: "伟大的精力只是为了伟大的目的而产生的。", author: "斯大林" },
+            { quote: "正确的道路是这样，吸取你的前辈所做的一切，然后再往前走。", author: "列夫·托尔斯泰" },
+            { quote: "无论头上是怎样的天空，我准备承受任何风暴。", author: "拜伦" },
+            { quote: "如果你过分珍爱自己的羽毛，不使它受一点损伤，那么你将失去两只翅膀，永远不再能够凌空飞翔。", author: "雪莱" },
+            { quote: "人类要在竞争中求生存，更要奋斗。", author: "孙中山" },
+            { quote: "天才就是无止境刻苦勤奋的能力。", author: "卡莱尔" },
+            { quote: "发明家全靠一股了不起的信心支持，才有勇气在不可知的天地中前进。", author: "巴尔扎克" },
+            { quote: "与其战胜敌人一万次，不如战胜自己一次。", author: "李嘉诚" },
+            { quote: "在这个并非尽善尽美的世界上，勤奋会得到报偿，而游手好闲则要受到惩罚。", author: "毛姆" },
+            { quote: "聪明的资质、内在的干劲、勤奋的工作态度和坚韧不拔的精神，这些都是科学研究成功所需要的条件。", author: "贝弗里奇" },
+            { quote: "一个人必须经过一番刻苦奋斗，才会有所成就。", author: "安徒生" },
+            { quote: "奋斗以求改善生活，是可敬的行为。", author: "茅盾" },
+            { quote: "你应将心思精心专注于你的事业上。日光不经透镜屈折，集于焦点，绝不能使物体燃烧。", author: "毛姆" },
+            { quote: "富就富在不知足，贵就贵在能脱俗。贫就贫在少见识，贱就贱在没骨气。", author: "马云" },
+            { quote: "勤奋是财富的右手，节俭是它的左手。", author: "佚名" },
+            { quote: "攀登顶峰，这种奋斗的本身就足以充实人的心。人们必须相信，垒山不止就是幸福。", author: "加缪" },
+            { quote: "我宁愿靠自己的力量打开我的前途，而不求权势者垂青。", author: "雨果" },
+            { quote: "如果我们能够为我们所承认的伟大目标去奋斗，而不是一个狂热的、自私的肉体在不断地抱怨为什么这个世界不使自己愉快的话，那么这才是一种真正的乐趣。", author: "萧伯纳" },
+            { quote: "人的大脑和肢体一样，多用则灵，不用则废。", author: "茅以升" },
+            { quote: "奋斗这一件事是自有人类以来天天不息的。", author: "孙中山" },
+            { quote: "我们人这一辈子不是别人的楷模，就是别人的借鉴。", author: "马云" },
+            { quote: "有志者，事竟成，破釜沉舟，百二秦关终属楚；苦心人，天不负，卧薪尝胆，三千越甲可吞吴。", author: "蒲松龄" },
+            { quote: "业无高卑志当坚，男儿有求安得闲？", author: "张耒" },
+            { quote: "人生最精彩的不是实现梦想的瞬间，而是坚持梦想的过程。", author: "韩寒" },
+            { quote: "只有知道如何停止的人才知道如何加快速度。", author: "李连杰" },
+            { quote: "我们都有成功的时候，但不应有骄傲的片刻，我们都有错误的时候，但不应有隐瞒的念头。", author: "佚名" },
+            { quote: "人生是个圆，有的人走了一辈子也没有走出命运画出的圆圈，其实，圆上的每一个点都有一条腾飞的切线。", author: "佚名" },
+            { quote: "千万别迷恋网络游戏，有本事就玩好人生这场大游戏。", author: "佚名" },
+            { quote: "命运负责洗牌，但是玩牌的是我们自己！", author: "佚名" },
+            { quote: "我们心中的恐惧，永远比真正的危险巨大的多。", author: "佚名" },
+            { quote: "命运掌握在自己手中。要么你驾驭生命，要么生命驾驭你，你的心态决定你是坐骑还是骑手。", author: "佚名" },
+            { quote: "宁愿做过了后悔，也不要错过了后悔。", author: "佚名" },
+            { quote: "不要拿小人的错误来惩罚自己，不要在这些微不足道的事情上折磨浪费自己的宝贵时间。", author: "佚名" },
+            { quote: "如果我们都去做自己能力做得到的事，我们会让自己大吃一惊。", author: "佚名" },
+            { quote: "出路出路，走出去了，总是会有路的。困难苦难，困在家里就是难。", author: "佚名" },
+            { quote: "学的到东西的事情是锻炼，学不到的是磨练。", author: "佚名" },
+            { quote: "过错是暂时的遗憾，而错过则是永远的遗憾！", author: "佚名" },
+            { quote: "环境不会改变，解决之道在于改变自己。", author: "佚名" },
+            { quote: "勇气是控制恐惧心理，而不是心里毫无恐惧。", author: "佚名" },
+            { quote: "还能冲动，表示你还对生活有激情，总是冲动，表示你还不懂生活。", author: "佚名" },
+            { quote: "在实现理想的路途中，必须排除一切干扰，特别是要看清那些美丽的诱惑。", author: "佚名" },
+            { quote: "人一生下就会哭，笑是后来才学会的。所以忧伤是一种低级的本能，而快乐是一种更高级的能力。", author: "佚名" },
+            { quote: "两个人共尝一个痛苦只有半个痛苦，两个人共享一个欢乐却有两个欢乐。", author: "佚名" },
+            { quote: "放弃该放弃的是无奈，放弃不该放弃的是无能，不放弃该放弃的是无知，不放弃不该放弃的是执着！", author: "佚名" },
+            { quote: "行动是治愈恐惧的良药，而犹豫拖延将不断滋养恐惧。", author: "佚名" },
+            { quote: "你把周围的人看作魔鬼，你就生活在地狱；你把周围的人看作天使，你就生活在天堂。", author: "佚名" },
+            { quote: "人之所以痛苦，在于追求错误的东西。", author: "佚名" },
+            { quote: "与其说是别人让你痛苦，不如说自己的修养不够。", author: "佚名" },
+            { quote: "如果你不给自己烦恼，别人也永远不可能给你烦恼，烦恼都是自己内心制造的。", author: "佚名" },
+            { quote: "好好管教自己，不要管别人。", author: "佚名" },
+            { quote: "你硬要把单纯的事情看得很严重，那样子你会很痛苦。", author: "佚名" },
+            { quote: "一杯清水因滴入一滴污水而变污浊，一杯污水却不会因一滴清水的存在而变清澈。", author: "佚名" },
+            { quote: "运气就是机会碰巧撞到了你的努力。", author: "佚名" },
+            { quote: "得之坦然，失之淡然，顺其自然，争其必然。", author: "佚名" },
+            { quote: "时间是治疗心灵创伤的大师，但绝不是解决问题的高手。", author: "佚名" },
+            { quote: "天道酬勤。也许你付出了不一定得到回报，但不付出一定得不到回报。", author: "佚名" },
+            { quote: "逆境是成长必经的过程，能勇于接受逆境的人，生命就会日渐的茁壮。", author: "佚名" },
+            { quote: "只有不断找寻机会的人才会及时把握机会。", author: "佚名" },
+            { quote: "做一个决定，并不难，难的是付诸行动，并且坚持到底。", author: "佚名" },
+            { quote: "如果你能像看别人缺点一样，如此准确的发现自己的缺点，那么你的生命将会不平凡。", author: "佚名" },
+            { quote: "无论你觉得自己多么的了不起，也永远有人比你更强；无论你觉得自己多么的不幸，永远有人比你更加不幸。", author: "佚名" }
+        ];
+
+        // 人品检测结果文本
+        const luckResults = {
+            "excellent": ["人品爆棚！今天你是天选之子！", "今天你的运气将无与伦比！", "幸运女神在向你微笑，大胆行动吧！"],
+            "good": ["人品不错！今天会是顺利的一天。", "运气站在你这边，抓住机会！", "今天你会有一些小幸运哦！"],
+            "average": ["人品一般，平平淡淡才是真。", "普通的一天，靠努力创造奇迹吧！", "中庸之道，稳扎稳打就好。"],
+            "poor": ["人品欠佳，小心谨慎行事。", "今天可能有些小波折，保持耐心。", "运气不太理想，但努力可以弥补！"],
+            "bad": ["人品低谷，今天宜静不宜动。", "运势不佳，谨慎决策，避免风险。", "挑战多多，但坚持就是胜利！"]
+        };
+
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', function() {
+            // 设置今日励志语录
+            setDailyMotivation();
+            
+            // 初始化时间显示
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            
+            // 初始化任务列表
+            initTasks();
+            
+            // 初始化人品检测
+            initLuckTest();
+            
+            // 初始化便签
+            initNotes();
+            
+            // 绑定事件
+            document.getElementById('addTaskBtn').addEventListener('click', addNewTask);
+            document.getElementById('resetBtn').addEventListener('click', resetAllTasks);
+            document.getElementById('clearNotesBtn').addEventListener('click', clearNotes);
+            document.getElementById('closeModal').addEventListener('click', closeModal);
+            
+            // 点击弹窗外部关闭
+            document.getElementById('luckModal').addEventListener('click', function(e) {
+                if (e.target === this) closeModal();
+            });
+            
+            // 检查是否是新的一天
+            checkAndResetForNewDay();
+            
+            // 更新统计
+            updateStats();
+        });
+
+        // 更新日期和时间
+        function updateDateTime() {
+            const now = new Date();
+            const dateTimeString = now.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                weekday: 'long',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            document.getElementById('dateTime').textContent = dateTimeString;
+        }
+
+        // 设置每日励志语录
+        function setDailyMotivation() {
+            const today = new Date();
+            const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
+            const quoteIndex = dayOfYear % motivationalQuotes.length;
+            const quote = motivationalQuotes[quoteIndex];
+            
+            document.getElementById('motivation').textContent = quote.quote;
+            document.getElementById('motivationAuthor').textContent = `— ${quote.author}`;
+        }
+
+        // 初始化任务列表 - 初始为空
+        function initTasks() {
+            const taskList = document.getElementById('taskList');
+            
+            // 从本地存储加载任务
+            let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            
+            // 如果任务为空，显示提示
+            if (tasks.length === 0) {
+                taskList.innerHTML = '<div class="empty-tasks">暂无任务，点击"添加任务"按钮开始</div>';
+                return;
+            }
+            
+            // 渲染任务
+            renderTasks(tasks);
+        }
+
+        // 渲染任务列表
+        function renderTasks(tasks) {
+            const taskList = document.getElementById('taskList');
+            taskList.innerHTML = '';
+            
+            tasks.forEach(task => {
+                const taskItem = document.createElement('div');
+                taskItem.className = `task-item ${task.completed ? 'completed' : ''}`;
+                taskItem.innerHTML = `
+                    <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} data-id="${task.id}">
+                    <div class="task-text ${task.completed ? 'completed' : ''}" contenteditable="true" data-id="${task.id}">${task.text}</div>
+                    <button class="task-delete" data-id="${task.id}"><i class="fas fa-times"></i></button>
+                `;
+                taskList.appendChild(taskItem);
+            });
+            
+            // 绑定任务事件
+            bindTaskEvents();
+            updateTaskCounter();
+        }
+
+        // 绑定任务事件
+        function bindTaskEvents() {
+            // 复选框点击事件
+            document.querySelectorAll('.task-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const taskId = this.getAttribute('data-id');
+                    const taskText = document.querySelector(`.task-text[data-id="${taskId}"]`);
+                    
+                    if (this.checked) {
+                        taskText.classList.add('completed');
+                        this.parentElement.classList.add('completed');
+                    } else {
+                        taskText.classList.remove('completed');
+                        this.parentElement.classList.remove('completed');
+                    }
+                    
+                    saveTasks();
+                    updateTaskCounter();
+                    updateStats();
+                });
+            });
+            
+            // 任务文本编辑事件
+            document.querySelectorAll('.task-text').forEach(text => {
+                text.addEventListener('input', function() {
+                    saveTasks();
+                });
+                
+                text.addEventListener('blur', function() {
+                    if (this.textContent.trim() === '') {
+                        this.textContent = '新任务';
+                        saveTasks();
+                    }
+                });
+            });
+            
+            // 删除按钮事件 - 修复删除功能
+            document.querySelectorAll('.task-delete').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const taskId = this.getAttribute('data-id');
+                    deleteTask(taskId);
+                });
+            });
+        }
+
+        // 添加新任务
+        function addNewTask() {
+            // 从本地存储加载任务
+            let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            
+            // 检查任务数量限制（最多10个）
+            if (tasks.length >= 10) {
+                alert('任务数量已达上限（10个），请先完成或删除一些任务。');
+                return;
+            }
+            
+            // 创建新任务
+            const newTask = {
+                id: Date.now().toString(),
+                text: '新任务',
+                completed: false
+            };
+            
+            tasks.push(newTask);
+            
+            // 保存并渲染
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            renderTasks(tasks);
+            
+            // 滚动到新任务并聚焦
+            setTimeout(() => {
+                const newTaskElement = document.querySelector(`.task-text[data-id="${newTask.id}"]`);
+                if (newTaskElement) {
+                    newTaskElement.focus();
+                    // 选中所有文本以便直接输入替换
+                    const range = document.createRange();
+                    range.selectNodeContents(newTaskElement);
+                    const selection = window.getSelection();
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
+            }, 50);
+        }
+
+        // 删除任务 - 修复删除功能
+        function deleteTask(taskId) {
+            if (!confirm('确定要删除这个任务吗？')) return;
+            
+            let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            tasks = tasks.filter(task => task.id !== taskId);
+            
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            
+            // 重新渲染任务列表
+            if (tasks.length === 0) {
+                document.getElementById('taskList').innerHTML = '<div class="empty-tasks">暂无任务，点击"添加任务"按钮开始</div>';
+            } else {
+                renderTasks(tasks);
+            }
+            
+            updateStats();
+        }
+
+        // 保存任务到本地存储
+        function saveTasks() {
+            const tasks = [];
+            document.querySelectorAll('.task-item').forEach(item => {
+                const checkbox = item.querySelector('.task-checkbox');
+                const text = item.querySelector('.task-text');
+                
+                tasks.push({
+                    id: checkbox.getAttribute('data-id'),
+                    text: text.textContent,
+                    completed: checkbox.checked
+                });
+            });
+            
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            
+            // 更新今日统计到历史记录
+            updateTodayToHistory();
+        }
+
+        // 新增函数：更新今日统计到历史记录
+        function updateTodayToHistory() {
+            const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            const completedTasks = tasks.filter(task => task.completed).length;
+            const totalTasks = tasks.length;
+            const today = new Date().toISOString().split('T')[0];
+            
+            let taskHistory = JSON.parse(localStorage.getItem('taskHistory') || '[]');
+            
+            // 查找今天是否已有记录
+            const todayIndex = taskHistory.findIndex(record => record.date === today);
+            
+            if (todayIndex !== -1) {
+                // 更新今天的记录
+                taskHistory[todayIndex].completed = completedTasks;
+                taskHistory[todayIndex].total = totalTasks;
+            } else {
+                // 添加新记录
+                taskHistory.push({
+                    date: today,
+                    completed: completedTasks,
+                    total: totalTasks
+                });
+                
+                // 只保留最近30天的记录
+                if (taskHistory.length > 30) {
+                    taskHistory = taskHistory.slice(-30);
+                }
+            }
+            
+            localStorage.setItem('taskHistory', JSON.stringify(taskHistory));
+        }
+
+        // 更新任务计数器
+        function updateTaskCounter() {
+            const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            const completedTasks = tasks.filter(task => task.completed).length;
+            const totalTasks = tasks.length;
+            
+            document.getElementById('completedCount').textContent = completedTasks;
+            document.getElementById('totalCount').textContent = totalTasks;
+            
+            // 计算今日完成率
+            const todayCompletion = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+            document.getElementById('todayCompletion').textContent = `${todayCompletion}%`;
+        }
+
+        // 重置所有任务完成状态
+        function resetAllTasks() {
+            if (confirm('确定要重置所有任务的完成状态吗？')) {
+                document.querySelectorAll('.task-checkbox').forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                
+                document.querySelectorAll('.task-text').forEach(text => {
+                    text.classList.remove('completed');
+                });
+                
+                document.querySelectorAll('.task-item').forEach(item => {
+                    item.classList.remove('completed');
+                });
+                
+                saveTasks();
+                updateTaskCounter();
+                updateStats();
+            }
+        }
+
+        // 检查是否是新的一天，如果是则重置任务完成状态
+        function checkAndResetForNewDay() {
+            const lastResetDate = localStorage.getItem('lastResetDate');
+            const today = new Date().toDateString();
+            
+            if (lastResetDate !== today) {
+                // 重置任务完成状态
+                document.querySelectorAll('.task-checkbox').forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                
+                document.querySelectorAll('.task-text').forEach(text => {
+                    text.classList.remove('completed');
+                });
+                
+                document.querySelectorAll('.task-item').forEach(item => {
+                    item.classList.remove('completed');
+                });
+                
+                saveTasks();
+                updateTaskCounter();
+                
+                // 更新重置日期
+                localStorage.setItem('lastResetDate', today);
+                
+                // 重置人品检测
+                localStorage.removeItem('luckTestUsed');
+                localStorage.removeItem('luckResult');
+                document.getElementById('luckBtn').disabled = false;
+                document.getElementById('luckBtn').innerHTML = '<i class="fas fa-star"></i> 试试今日人品';
+                
+                // 更新励志语录
+                setDailyMotivation();
+            }
+        }
+
+        // 初始化人品检测
+        function initLuckTest() {
+            const luckBtn = document.getElementById('luckBtn');
+            const today = new Date().toDateString();
+            const lastTestDate = localStorage.getItem('luckTestDate');
+            
+            // 如果今天已经检测过，禁用按钮
+            if (lastTestDate === today) {
+                luckBtn.disabled = true;
+                luckBtn.innerHTML = '<i class="fas fa-star"></i> 今日已检测';
+            }
+            
+            luckBtn.addEventListener('click', function() {
+                if (this.disabled) return;
+                
+                // 生成随机人品值
+                const luckValue = Math.floor(Math.random() * 100) + 1;
+                let luckCategory, luckText;
+                
+                // 根据人品值分类
+                if (luckValue >= 90) {
+                    luckCategory = "excellent";
+                } else if (luckValue >= 70) {
+                    luckCategory = "good";
+                } else if (luckValue >= 40) {
+                    luckCategory = "average";
+                } else if (luckValue >= 20) {
+                    luckCategory = "poor";
+                } else {
+                    luckCategory = "bad";
+                }
+                
+                // 随机选择对应分类的文本
+                const texts = luckResults[luckCategory];
+                luckText = texts[Math.floor(Math.random() * texts.length)];
+                
+                // 显示结果弹窗
+                showLuckResult(luckValue, luckText);
+                
+                // 保存检测结果
+                localStorage.setItem('luckTestDate', today);
+                localStorage.setItem('luckResult', JSON.stringify({value: luckValue, text: luckText}));
+                
+                // 禁用按钮
+                this.disabled = true;
+                this.innerHTML = '<i class="fas fa-star"></i> 今日已检测';
+            });
+        }
+
+        // 显示人品检测结果弹窗
+        function showLuckResult(value, text) {
+            document.getElementById('luckValue').textContent = value;
+            document.getElementById('luckText').textContent = text;
+            document.getElementById('luckNote').textContent = `人品值: ${value}/100`;
+            document.getElementById('luckModal').style.display = 'flex';
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('luckModal').style.display = 'none';
+        }
+
+        // 初始化便签
+        function initNotes() {
+            const notesArea = document.getElementById('notesArea');
+            const savedNotes = localStorage.getItem('notes') || '';
+            notesArea.value = savedNotes;
+            
+            // 更新字符计数
+            updateNoteCharCount();
+            
+            // 监听输入
+            notesArea.addEventListener('input', function() {
+                localStorage.setItem('notes', this.value);
+                updateNoteCharCount();
+            });
+        }
+
+        // 更新便签字符计数
+        function updateNoteCharCount() {
+            const notesArea = document.getElementById('notesArea');
+            const charCount = notesArea.value.length;
+            document.getElementById('noteCharCount').textContent = charCount;
+        }
+
+        // 清空便签
+        function clearNotes() {
+            if (confirm('确定要清空便签内容吗？')) {
+                document.getElementById('notesArea').value = '';
+                localStorage.setItem('notes', '');
+                updateNoteCharCount();
+            }
+        }
+
+        // 更新统计信息 - 修复版本
+        function updateStats() {
+            // 获取当前任务
+            const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            const completedTasks = tasks.filter(task => task.completed).length;
+            const totalTasks = tasks.length;
+            
+            // 今日统计
+            const todayCompletion = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+            document.getElementById('todayStat').textContent = `${todayCompletion}%`;
+            document.getElementById('todayDetails').textContent = `${completedTasks}/${totalTasks} 个任务`;
+            
+            // 获取任务历史记录
+            let taskHistory = JSON.parse(localStorage.getItem('taskHistory') || '[]');
+            const today = new Date().toISOString().split('T')[0];
+            
+            // 确保今天的记录存在（如果还没有，添加一个占位记录）
+            if (!taskHistory.some(record => record.date === today)) {
+                taskHistory.push({
+                    date: today,
+                    completed: completedTasks,
+                    total: totalTasks
+                });
+                
+                // 只保留最近30天的记录
+                if (taskHistory.length > 30) {
+                    taskHistory = taskHistory.slice(-30);
+                }
+                
+                localStorage.setItem('taskHistory', JSON.stringify(taskHistory));
+            }
+            
+            // 本周统计（最近7天）
+            const oneWeekAgo = new Date();
+            oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+            const weekHistory = taskHistory.filter(record => {
+                const recordDate = new Date(record.date);
+                return recordDate >= oneWeekAgo;
+            });
+            
+            // 计算本周平均完成率（不是累计完成率）
+            let weekTotalCompletion = 0;
+            let validWeekDays = 0;
+            
+            weekHistory.forEach(record => {
+                if (record.total > 0) {
+                    weekTotalCompletion += Math.round((record.completed / record.total) * 100);
+                    validWeekDays++;
+                }
+            });
+            
+            const weekCompletion = validWeekDays > 0 ? Math.round(weekTotalCompletion / validWeekDays) : 0;
+            document.getElementById('weekStat').textContent = `${weekCompletion}%`;
+            document.getElementById('weekDetails').textContent = `${validWeekDays}天数据`;
+            
+            // 本月统计（最近30天）
+            const oneMonthAgo = new Date();
+            oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
+            const monthHistory = taskHistory.filter(record => {
+                const recordDate = new Date(record.date);
+                return recordDate >= oneMonthAgo;
+            });
+            
+            // 计算本月平均完成率
+            let monthTotalCompletion = 0;
+            let validMonthDays = 0;
+            
+            monthHistory.forEach(record => {
+                if (record.total > 0) {
+                    monthTotalCompletion += Math.round((record.completed / record.total) * 100);
+                    validMonthDays++;
+                }
+            });
+            
+            const monthCompletion = validMonthDays > 0 ? Math.round(monthTotalCompletion / validMonthDays) : 0;
+            document.getElementById('monthStat').textContent = `${monthCompletion}%`;
+            document.getElementById('monthDetails').textContent = `${validMonthDays}天数据`;
+        }
+    </script>
+</body>
+</html>
